@@ -51,7 +51,7 @@ The dev tape is not the final window, and block-surrogate stress runs
 were majority-negative — the edge is real on dev data, thin, and
 concentrated in a few coins. Treat the dev number as a sanity check,
 not a forecast. The final six hours are recorded after entries
-close, on coins nobody has seen yet.
+close, on coins nobody has seen yet, which is the whole point.
 
 ## Run
 
