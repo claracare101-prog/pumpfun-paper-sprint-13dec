@@ -26,6 +26,33 @@
 // floor never relaxes: orders are capped at 1% of real reserve, so a
 // curve under 1 SOL cannot even take the 0.01 SOL buy that makes a
 // round trip count.
+//
+// Tuning ledger (dev tape, both halves checked, not just the total):
+// - entry age 3 slots: age 5+ bought coins whose first pump was over.
+// - reserve floor 1 SOL: below it the 1%-of-reserve order cap cannot
+//   reach the 0.01 SOL a guardrail round trip needs, so those fills
+//   only paid fees.
+// - exactly 2 buyers: 1 buyer was usually the creator's second wallet,
+//   3+ was the bundle arriving together; both shapes lost on dev.
+// - creator cap 0.75 SOL: the single best knob found. At 2.5 SOL the
+//   bot kept buying creator-loaded launches that dumped on schedule.
+// - first buy 0.2 SOL, adds 0.12 SOL x7: bigger first buys paid curve
+//   fees on coins that never moved; fewer adds left runners underweight.
+// - add floor -20% and net-flow gate: averaging down into a halved
+//   coin was the most expensive habit in the early grids, and adds
+//   while strangers net-sell meant being the exit liquidity.
+// - TP +25% / SL -25%: wider targets round-tripped, tighter stops
+//   shook out of coins that then ran; 25/25 was the dev optimum.
+// - trailing arm +15%, give back 8%: banks the runner shape this
+//   market actually produces (fast spike, fast dump) instead of
+//   watching a fixed target get touched and lost.
+// - time stop 100 slots: past that, a launch that has not moved is
+//   dead weight occupying one of five position slots.
+// - pace filler 24/100k slots at 0.02 SOL: insurance for the 20-coin
+//   guardrail in a quiet six hours, sized to cost almost nothing.
+// Numbers this produced on the dev tape are in the README; the final
+// window is recorded after entries close, so none of this is a
+// forecast, only the least-bad shape the evidence supported.
 
 import { BPS, type Batch, type BotState, type OrderInput, type Pubkey } from './vendor/agentfun-bot.ts';
 
