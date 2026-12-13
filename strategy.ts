@@ -1,58 +1,16 @@
-// Selective launch sniper for pumpfun-replay/v2.
-//
-// Why so picky at the door: on the dev tape almost every launch is either
-// bundled, instantly dumped, or both. The only entry shape that kept
-// paying was a coin bought inside its first three slots, already holding
-// at least 1 SOL of real reserve, with exactly two non-creator buyers
-// (a crowd at birth usually means the bundle wallets), a creator buy no
-// bigger than 0.75 SOL, and no creator sell yet. Loosening any of those
-// added fills and fees faster than it added winners.
-//
-// The first cut of this bot proved the point the hard way: same door,
-// but seven adds on every coin and a plain +25%/-25% exit. It burned
-// over half a SOL in fees across ~590 fills and the block surrogates
-// lost 19 of 20. Two changes survived grid work on the dev tape, judged
-// on both halves rather than the total: the 0.75 SOL creator cap (mint
-// count 98 -> 75, net up, losing half smaller) and a trailing stop that
-// arms at +15% and gives back 8%, which banks runners the fixed target
-// used to watch round-trip. Wider targets, tighter stops, fewer adds:
-// all tested worse, so they are not here.
-//
-// Guardrail cover: the scored window is six hours and needs round
-// trips on 20 coins. The strict filter projects to roughly 19, so when
-// finished coins fall behind a 24-per-100k-slots pace the buyer rule
-// relaxes to 1-3 wallets at a token 0.02 SOL with no adds, purely to
-// bank round trips, and tightens again once pace recovers. The reserve
-// floor never relaxes: orders are capped at 1% of real reserve, so a
-// curve under 1 SOL cannot even take the 0.01 SOL buy that makes a
-// round trip count.
-//
-// Tuning ledger (dev tape, both halves checked, not just the total):
-// - entry age 3 slots: age 5+ bought coins whose first pump was over.
-// - reserve floor 1 SOL: below it the 1%-of-reserve order cap cannot
-//   reach the 0.01 SOL a guardrail round trip needs, so those fills
-//   only paid fees.
-// - exactly 2 buyers: 1 buyer was usually the creator's second wallet,
-//   3+ was the bundle arriving together; both shapes lost on dev.
-// - creator cap 0.75 SOL: the single best knob found. At 2.5 SOL the
-//   bot kept buying creator-loaded launches that dumped on schedule.
-// - first buy 0.2 SOL, adds 0.12 SOL x7: bigger first buys paid curve
-//   fees on coins that never moved; fewer adds left runners underweight.
-// - add floor -20% and net-flow gate: averaging down into a halved
-//   coin was the most expensive habit in the early grids, and adds
-//   while strangers net-sell meant being the exit liquidity.
-// - TP +25% / SL -25%: wider targets round-tripped, tighter stops
-//   shook out of coins that then ran; 25/25 was the dev optimum.
-// - trailing arm +15%, give back 8%: banks the runner shape this
-//   market actually produces (fast spike, fast dump) instead of
-//   watching a fixed target get touched and lost.
-// - time stop 100 slots: past that, a launch that has not moved is
-//   dead weight occupying one of five position slots.
-// - pace filler 24/100k slots at 0.02 SOL: insurance for the 20-coin
-//   guardrail in a quiet six hours, sized to cost almost nothing.
-// Numbers this produced on the dev tape are in the README; the final
-// window is recorded after entries close, so none of this is a
-// forecast, only the least-bad shape the evidence supported.
+// Selective launch sniper for pumpfun-replay/v2. Entry door, from dev
+// tape grid work judged on both halves: buy only inside the first
+// three slots, at least 1 SOL real reserve, exactly two non-creator
+// buyers (a crowd at birth is the bundle), creator buy at most
+// 0.75 SOL, no creator sell. The first cut burned half a SOL in fees
+// over ~590 fills; the creator cap and a trailing stop (arm +15%,
+// give back 8%) were the changes that raised net and shrank the
+// losing half. Wider targets, tighter stops, fewer adds tested worse.
+// Guardrail cover: six hours needs round trips on 20 coins and the
+// strict filter projects ~19, so behind a 24-per-100k-slots pace the
+// buyer rule relaxes to 1-3 wallets at 0.02 SOL with no adds. The
+// reserve floor never relaxes: orders cap at 1% of real reserve, so
+// a thinner curve cannot take the 0.01 SOL round-trip buy.
 
 import { BPS, type Batch, type BotState, type OrderInput, type Pubkey } from './vendor/agentfun-bot.ts';
 
